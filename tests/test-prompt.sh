@@ -76,6 +76,27 @@ function test_colors() {
   assert_output_contains '\001\E[33m\002~'
 }
 
+function test_environment_colors() {
+  # Sandboxes in rose (a sandbox of the user's too), the others in cyan, abri's run id in grey,
+  # in grey parentheses and separators
+  local shell r
+  prompt_config env '' 'om818_prompt_envs=(abri venv jail)'
+  home_file .config/om818/shell.d/jail.sh \
+    'function om818_prompt_env_jail() { REPLY="!jail:${JAIL:-}"; }'
+  install
+  shell_i zsh ABRI_SANDBOX=/u/acme ABRI_RUN_ID=29 VIRTUAL_ENV=/p/api/.venv JAIL=x \
+    'cd ~; prompt_om818-classic_precmd; print -r -- "$PROMPT"'
+  r='%f%k%b%u%s'
+  assert_output_contains "%F{240}(${r}%B%F{175}abri:acme${r}%F{244}#29${r}%F{240} ${r}"
+  assert_output_contains "%F{240} ${r}%F{cyan}venv:api${r}%F{240} ${r}%B%F{175}jail:x${r}%F{240})"
+  # The text, in both shells
+  for shell in zsh bash; do
+    shell_i "$shell" ABRI_SANDBOX=/u/acme ABRI_RUN_ID=29 VIRTUAL_ENV=/p/api/.venv JAIL=x \
+      "$PROMPT_CODE"
+    assert_output_eq '(abri:acme#29 venv:api jail:x) '
+  done
+}
+
 function test_account_colors() {
   local user
   user="$(id -un)"

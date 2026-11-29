@@ -26,18 +26,18 @@
 #
 # A segment is a prompt_om818-classic_segment_<name> function setting REPLY to its prompt text
 # (git is set by its query instead); it runs in the precmd hook and sees its locals (pst, ran,
-# secs). An environment is a prompt_om818-classic_env_<name> function. New ones go in the lists of
-# defaults.sh, this header and docs/prompt.md; new table keys in color_keys/symbol_keys and
-# defaults.sh's tables.
+# secs). An environment is a prompt_om818-classic_env_<name> function (see Environments below).
+# New ones go in the lists of defaults.sh, this header and docs/prompt.md; new table keys in
+# color_keys/symbol_keys and defaults.sh's tables.
 
 function prompt_om818-classic_setup() {
   local name basic=0 glyph='✔' REPLY
   local -a reply
   # The keys of the color and symbol tables this theme uses
   local -a color_keys=(
-    user root path date ok err env duration jobs indicator indicator_bracket
-    env_drop env_abri env_container env_sandbox env_chroot env_ssh env_flatpak env_nix env_flox
-    env_venv env_conda
+    user root path date ok err
+    env env_sandbox env_detail env_bracket
+    duration jobs indicator indicator_bracket
     git_bracket git_branch git_action git_remote git_no_upstream git_staged git_conflicts
     git_changed git_untracked git_stashes git_unknown git_clean
   )
@@ -317,33 +317,53 @@ function prompt_om818-classic_join() {
 ### Segments
 
 # The environments we are in, in the order of om818_prompt_envs (see the prompt_om818-classic_env_*
-# functions below, or the user's om818_prompt_env_*), each in its color (om818_prompt_colors
-# [env_<name>], else [env])
+# functions below, or the user's om818_prompt_env_*): sandboxes (their text starts with "!",
+# dropped) in [env_sandbox], the others in [env], a "#…" part in [env_detail]; the brackets and
+# separators in [env_bracket]
 function prompt_om818-classic_segment_env() {
-  local env shown='' color
+  local env shown='' color text detail
   for env in "${_om818_classic_envs[@]}"; do
     REPLY=''
     "${_om818_classic_env_fns[$env]}"
+    color="${_om818_classic_c[env]}"
+    if [[ "$REPLY" == '!'* ]]; then
+      REPLY="${REPLY#!}"
+      color="${_om818_classic_c[env_sandbox]}"
+    fi
     if [[ -z "$REPLY" ]]; then continue; fi
+    detail=''
+    if [[ "$REPLY" == *'#'* ]]; then
+      text="${REPLY%%'#'*}"
+      _om818_prompt_text "#${REPLY#*'#'}"
+      detail="${_om818_classic_c[env_detail]}${REPLY}${_om818_classic_reset}"
+      REPLY="$text"
+    fi
     _om818_prompt_text "$REPLY"
-    color="${_om818_classic_c[env_${env}]:-${_om818_classic_c[env]}}"
-    shown+="${shown:+${_om818_classic_s[env_separator]}}${color}${REPLY}${_om818_classic_reset}"
+    if [[ -n "$shown" ]]; then
+      shown+="${_om818_classic_c[env_bracket]}${_om818_classic_s[env_separator]}"
+      shown+="${_om818_classic_reset}"
+    fi
+    shown+="${color}${REPLY}${_om818_classic_reset}${detail}"
   done
   REPLY=''
   if [[ -n "$shown" ]]; then
-    REPLY="${_om818_classic_c[env]}${_om818_classic_s[env_prefix]}${_om818_classic_reset}${shown}"
-    REPLY+="${_om818_classic_c[env]}${_om818_classic_s[env_suffix]}${_om818_classic_reset}"
+    REPLY="${_om818_classic_c[env_bracket]}${_om818_classic_s[env_prefix]}${_om818_classic_reset}"
+    REPLY+="${shown}${_om818_classic_c[env_bracket]}${_om818_classic_s[env_suffix]}"
+    REPLY+="${_om818_classic_reset}"
   fi
 }
 
-### Environments: each sets REPLY to "kind:name" (or "kind") when we are in it
+### Environments
+
+# Each sets REPLY to "kind:name" (or "kind"), maybe with a "#…" detail, when we are in it; a
+# sandbox's starts with "!"
 
 # drop (https://github.com/wrr/drop): its env's name
 function prompt_om818-classic_env_drop() {
   if [[ -n "${DROP_ENV:-}" ]]; then
-    REPLY="drop:${DROP_ENV}"
+    REPLY="!drop:${DROP_ENV}"
   elif [[ "${debian_chroot:-}" == 'drop' ]]; then
-    REPLY='drop'
+    REPLY='!drop'
   fi
 }
 
@@ -355,22 +375,22 @@ function prompt_om818-classic_env_abri() {
   /*) sandbox="${ABRI_SANDBOX##*/}" ;; # a directory's: its name
   *) sandbox="$ABRI_SANDBOX" ;;        # a named one, or a profile's (profile:<tool>[/<name>])
   esac
-  REPLY="abri:${sandbox}${ABRI_RUN_ID:+#${ABRI_RUN_ID}}"
+  REPLY="!abri:${sandbox}${ABRI_RUN_ID:+#${ABRI_RUN_ID}}"
 }
 
 function prompt_om818-classic_env_container() {
-  REPLY="$_om818_classic_container"
+  REPLY="${_om818_classic_container:+!${_om818_classic_container}}"
 }
 
 # Any other sandbox, that sets OM818_SANDBOX to its name
 function prompt_om818-classic_env_sandbox() {
-  if [[ -n "${OM818_SANDBOX:-}" ]]; then REPLY="sandbox:${OM818_SANDBOX}"; fi
+  if [[ -n "${OM818_SANDBOX:-}" ]]; then REPLY="!sandbox:${OM818_SANDBOX}"; fi
 }
 
 # A Debian chroot (schroot sets debian_chroot), drop and abri aside (they set it too)
 function prompt_om818-classic_env_chroot() {
   if [[ -n "${debian_chroot:-}" && "$debian_chroot" != 'drop' && -z "${ABRI_SANDBOX:-}" ]]; then
-    REPLY="chroot:${debian_chroot}"
+    REPLY="!chroot:${debian_chroot}"
   fi
 }
 
@@ -380,7 +400,7 @@ function prompt_om818-classic_env_ssh() {
 }
 
 function prompt_om818-classic_env_flatpak() {
-  if [[ -n "${FLATPAK_ID:-}" ]]; then REPLY="flatpak:${FLATPAK_ID##*.}"; fi
+  if [[ -n "${FLATPAK_ID:-}" ]]; then REPLY="!flatpak:${FLATPAK_ID##*.}"; fi
 }
 
 # nix-shell / nix develop: the derivation's name (nix sets $name), else pure or impure

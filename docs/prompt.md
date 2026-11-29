@@ -49,10 +49,12 @@ Other settings: `om818_prompt_path_depth` (folders shown), `om818_prompt_date_fo
 
 Shown when active: [drop](https://github.com/wrr/drop) and abri sandboxes, containers, other
 sandboxes ([`OM818_SANDBOX`](customize.md#commands-only-in-a-sandbox)), chroots, SSH, flatpak,
-nix, flox, Python virtualenvs and conda (`om818_prompt_envs`).
+nix, flox, Python virtualenvs and conda (`om818_prompt_envs`). Sandboxes are in bold rose, the
+others in cyan, a detail after `#` (abri's run id) in grey (`om818_prompt_colors[env_sandbox]`,
+`[env]`, `[env_detail]`; `[env_bracket]` for the parentheses).
 
-Your own, from a function in a `shell.d/` file that sets `REPLY` (one named after a built-in
-environment, e.g. `om818_prompt_env_abri`, replaces it):
+Your own, from a function in a `shell.d/` file that sets `REPLY`, after a `!` for a sandbox (one
+named after a built-in environment, e.g. `om818_prompt_env_abri`, replaces it):
 
 ```sh
 # shell.d/k8s.sh
@@ -60,6 +62,8 @@ function om818_prompt_env_k8s() {
   if [[ -n "${KUBECONFIG:-}" ]]; then REPLY="k8s:${KUBECONFIG##*/}"; fi
 }
 om818_prompt_envs+=(k8s)
+function om818_prompt_env_jail() { if [[ -n "${JAIL:-}" ]]; then REPLY="!jail:${JAIL}"; fi; }
+om818_prompt_envs+=(jail)
 ```
 
 ## Git
