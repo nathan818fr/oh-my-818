@@ -139,6 +139,20 @@ function test_environments() {
   done
 }
 
+function test_environments_of_your_own() {
+  local shell
+  prompt_config env '' 'om818_prompt_envs=(abri k8s venv)'
+  # One of the user's, and one replacing a built-in environment, from shell.d
+  home_file .config/om818/shell.d/envs.sh '
+function om818_prompt_env_k8s() { REPLY="k8s:${KCTX:-}"; }
+function om818_prompt_env_abri() { if [[ -n "${ABRI_SANDBOX:-}" ]]; then REPLY=mine; fi; }'
+  install
+  for shell in zsh bash; do
+    shell_i "$shell" ABRI_SANDBOX=/x KCTX=prod VIRTUAL_ENV=/p/api/.venv "$PROMPT_CODE"
+    assert_output_eq '(mine k8s:prod venv:api) '
+  done
+}
+
 function test_abri_environment() {
   local shell
   prompt_config env '' 'om818_prompt_envs=(abri chroot)'

@@ -51,6 +51,17 @@ Shown when active: [drop](https://github.com/wrr/drop) and abri sandboxes, conta
 sandboxes ([`OM818_SANDBOX`](customize.md#commands-only-in-a-sandbox)), chroots, SSH, flatpak,
 nix, flox, Python virtualenvs and conda (`om818_prompt_envs`).
 
+Your own, from a function in a `shell.d/` file that sets `REPLY` (one named after a built-in
+environment, e.g. `om818_prompt_env_abri`, replaces it):
+
+```sh
+# shell.d/k8s.sh
+function om818_prompt_env_k8s() {
+  if [[ -n "${KUBECONFIG:-}" ]]; then REPLY="k8s:${KUBECONFIG##*/}"; fi
+}
+om818_prompt_envs+=(k8s)
+```
+
 ## Git
 
 | Before `\|` | Meaning                                   |

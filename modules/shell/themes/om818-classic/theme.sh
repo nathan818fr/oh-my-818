@@ -5,8 +5,8 @@
 # Code valid in zsh and bash: it only builds text, through the prompt layer of the shell's module
 # (modules/<shell>/prompt.*: _om818_prompt_color, _text, _glyph, _user, _username, _path, _date,
 # _signal, _jobs, _match, _has_function, _keys, _set, _redraw, _defer, _hook, _git_start,
-# _git_query). That layer is internal (it may change): what is public is the settings and the
-# indicators.
+# _git_query). That layer is internal (it may change): what is public is the settings, the
+# indicators and the environments' om818_prompt_env_<name> functions.
 #
 # Settings are the om818_prompt_* (with their defaults in defaults.sh). They are read when the
 # theme loads: after changing one in a running shell, start a new shell.
@@ -89,6 +89,7 @@ function prompt_om818-classic_setup() {
   # each prompt
   typeset -gA _om818_classic_segments=()
   typeset -ga _om818_classic_envs=() _om818_classic_git_ignore=()
+  typeset -gA _om818_classic_env_fns=()
   typeset -g _om818_classic_shows_git=0
   for name in "${om818_prompt_line1[@]}" "${om818_prompt_line2[@]}"; do
     name="${name#+}"
@@ -102,13 +103,18 @@ function prompt_om818-classic_setup() {
         "$name" >&2
     fi
   done
+  # (the user's om818_prompt_env_<name>, from shell.d, wins over the theme's)
   for name in "${om818_prompt_envs[@]}"; do
-    if _om818_prompt_has_function "prompt_om818-classic_env_${name}"; then
-      _om818_classic_envs+=("$name")
+    if _om818_prompt_has_function "om818_prompt_env_${name}"; then
+      _om818_classic_env_fns[$name]="om818_prompt_env_${name}"
+    elif _om818_prompt_has_function "prompt_om818-classic_env_${name}"; then
+      _om818_classic_env_fns[$name]="prompt_om818-classic_env_${name}"
     else
       printf 'oh-my-818: unknown prompt environment: %s (om818_prompt_envs; see defaults.sh)\n' \
         "$name" >&2
+      continue
     fi
+    _om818_classic_envs+=("$name")
   done
   for name in "${om818_prompt_git_ignore[@]}"; do
     # ~/ in a quoted pattern (zsh would expand it, bash not)
@@ -311,12 +317,13 @@ function prompt_om818-classic_join() {
 ### Segments
 
 # The environments we are in, in the order of om818_prompt_envs (see the prompt_om818-classic_env_*
-# functions below), each in its color (om818_prompt_colors[env_<name>], else [env])
+# functions below, or the user's om818_prompt_env_*), each in its color (om818_prompt_colors
+# [env_<name>], else [env])
 function prompt_om818-classic_segment_env() {
   local env shown='' color
   for env in "${_om818_classic_envs[@]}"; do
     REPLY=''
-    "prompt_om818-classic_env_${env}"
+    "${_om818_classic_env_fns[$env]}"
     if [[ -z "$REPLY" ]]; then continue; fi
     _om818_prompt_text "$REPLY"
     color="${_om818_classic_c[env_${env}]:-${_om818_classic_c[env]}}"

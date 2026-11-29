@@ -10,6 +10,8 @@ releases it installs.
 - Any other sandbox counts too when it sets `OM818_SANDBOX` to its name, which the prompt shows
   (`sandbox:<name>`, a new environment in `om818_prompt_envs`).
 - A podman container shows as `podman:<name>` (its engine), not `container:<name>`.
+- Environments of your own: an `om818_prompt_env_<name>` function in `shell.d/`, listed in
+  `om818_prompt_envs`; one named after a built-in environment replaces it.
 
 ## v0.2.0
 
