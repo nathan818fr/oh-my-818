@@ -116,6 +116,7 @@ env_sandbox_only() {
   for sandbox in $om818_sandboxes; do
     case "$sandbox" in
     drop) test='[ -n "${DROP_ENV:-}" ] || [ "${debian_chroot:-}" = drop ]' ;;
+    abri) test='[ -n "${ABRI_SANDBOX:-}" ]' ;;
     # (toolbox and distrobox share the home folder: not counted unless listed themselves)
     container)
       test='{ [ -f /.dockerenv ] || [ -f /run/.containerenv ] || [ -n "${container:-}" ]; }'

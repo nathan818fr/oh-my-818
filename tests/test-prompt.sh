@@ -139,6 +139,27 @@ function test_environments() {
   done
 }
 
+function test_abri_environment() {
+  local shell
+  prompt_config env '' 'om818_prompt_envs=(abri chroot)'
+  install
+  # A directory sandbox, with its run (not its group); abri's debian_chroot isn't shown again as a
+  # chroot
+  for shell in zsh bash; do
+    shell_i "$shell" ABRI_SANDBOX=/home/u/Repo/acme ABRI_GROUP_NAME=team.web \
+      ABRI_RUN_ID=2919408713 debian_chroot=acme "$PROMPT_CODE"
+    assert_output_eq '(abri:acme#2919408713) '
+    # A named sandbox
+    shell_i "$shell" ABRI_SANDBOX=acme_tools ABRI_RUN_ID=2919408713 "$PROMPT_CODE"
+    assert_output_eq '(abri:acme_tools#2919408713) '
+    # Profile sandboxes, shown as they are: the default one, a named one
+    shell_i "$shell" ABRI_SANDBOX=profile:claude ABRI_RUN_ID=17 "$PROMPT_CODE"
+    assert_output_eq '(abri:profile:claude#17) '
+    shell_i "$shell" ABRI_SANDBOX=profile:claude/work ABRI_RUN_ID=17 "$PROMPT_CODE"
+    assert_output_eq '(abri:profile:claude/work#17) '
+  done
+}
+
 function test_status_and_duration() {
   local shell
   prompt_config 'status duration' ''

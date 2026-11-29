@@ -75,12 +75,12 @@ To keep a command, e.g. an AI agent, from running outside a sandbox:
 ```sh
 # config.sh
 om818_sandbox_only=(claude codex)
-om818_sandboxes=(drop container)   # the default
+om818_sandboxes=(drop abri container)   # the default
 ```
 
-[drop](https://github.com/wrr/drop) is a sandbox tool. `container` means a podman or docker
-container (or another that sets `$container`). toolbox and distrobox don't count unless you add
-`toolbox` or `distrobox`: they share your whole home folder. `chroot` and `flatpak` are also
+[drop](https://github.com/wrr/drop) and abri are sandbox tools. `container` means a podman or
+docker container (or another that sets `$container`). toolbox and distrobox don't count unless you
+add `toolbox` or `distrobox`: they share your whole home folder. `chroot` and `flatpak` are also
 possible.
 
 Outside a sandbox, `claude` then stops with a hint, whoever runs it: your terminals, scripts, and

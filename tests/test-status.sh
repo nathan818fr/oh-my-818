@@ -160,7 +160,8 @@ function test_reports_the_sandbox_only_commands() {
   home_file .config/om818/config.sh 'om818_sandbox_only=(claude)'
   install
   run "${SANDBOX}/home/${OM818}" status
-  assert_output_contains 'claude (only inside: drop, container)'
+  assert_output_contains 'claude (only inside: drop, abri, container)'
+  assert_output_not_contains 'invalid values'
 }
 
 # ~ only for the home folder as a whole path: not for a folder next to it whose name starts the

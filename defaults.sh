@@ -27,9 +27,9 @@ om818_protect_startup_files=off
 # scripts, IDEs), e.g. (claude codex): elsewhere they stop with a hint. A reminder, not
 # isolation: OM818_SANDBOX_ONLY=off claude runs one anyway
 om818_sandbox_only=()
-# What counts as one: drop (github.com/wrr/drop), container (podman, docker…), toolbox, distrobox
-# (these two share your home folder), chroot, flatpak
-om818_sandboxes=(drop container)
+# What counts as one: drop (github.com/wrr/drop), abri, container (podman, docker…), toolbox,
+# distrobox (these two share your home folder), chroot, flatpak
+om818_sandboxes=(drop abri container)
 
 ### Integrations: auto (on when the tool is found), on, or off
 
@@ -71,7 +71,7 @@ om818_prompt_line1=(status duration env user path git indicators)
 om818_prompt_line2=(date jobs symbol)
 # Environments shown when you are in them (venv, SSH, container…), in this order (all the known
 # ones; leave one out to hide it)
-om818_prompt_envs=(drop container chroot ssh flatpak nix flox venv conda)
+om818_prompt_envs=(drop abri container chroot ssh flatpak nix flox venv conda)
 om818_prompt_host=auto         # user@host: auto (over SSH, as root, under sudo), on, off
 om818_prompt_default_user=     # a user name to hide, e.g. yours (root and others still show)
 om818_prompt_path_depth=0      # folders of the path shown (…/b/c); 0: the whole path

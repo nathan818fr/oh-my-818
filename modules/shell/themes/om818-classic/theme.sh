@@ -36,7 +36,8 @@ function prompt_om818-classic_setup() {
   # The keys of the color and symbol tables this theme uses
   local -a color_keys=(
     user root path date ok err env duration jobs indicator indicator_bracket
-    env_drop env_container env_chroot env_ssh env_flatpak env_nix env_flox env_venv env_conda
+    env_drop env_abri env_container env_chroot env_ssh env_flatpak env_nix env_flox env_venv
+    env_conda
     git_bracket git_branch git_action git_remote git_no_upstream git_staged git_conflicts
     git_changed git_untracked git_stashes git_unknown git_clean
   )
@@ -336,13 +337,24 @@ function prompt_om818-classic_env_drop() {
   fi
 }
 
+# abri: abri:<sandbox>#<run id>, the run id whole (abri's commands take it)
+function prompt_om818-classic_env_abri() {
+  local sandbox
+  case "${ABRI_SANDBOX:-}" in
+  '') return 0 ;;
+  /*) sandbox="${ABRI_SANDBOX##*/}" ;; # a directory's: its name
+  *) sandbox="$ABRI_SANDBOX" ;;        # a named one, or a profile's (profile:<tool>[/<name>])
+  esac
+  REPLY="abri:${sandbox}${ABRI_RUN_ID:+#${ABRI_RUN_ID}}"
+}
+
 function prompt_om818-classic_env_container() {
   REPLY="$_om818_classic_container"
 }
 
-# A Debian chroot (schroot sets debian_chroot), drop aside
+# A Debian chroot (schroot sets debian_chroot), drop and abri aside (they set it too)
 function prompt_om818-classic_env_chroot() {
-  if [[ -n "${debian_chroot:-}" && "$debian_chroot" != 'drop' ]]; then
+  if [[ -n "${debian_chroot:-}" && "$debian_chroot" != 'drop' && -z "${ABRI_SANDBOX:-}" ]]; then
     REPLY="chroot:${debian_chroot}"
   fi
 }

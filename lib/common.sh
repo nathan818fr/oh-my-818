@@ -276,8 +276,8 @@ config_problems() {
   # shellcheck disable=SC2154 # set by config_load
   for name in $om818_sandboxes; do
     case "$name" in
-    drop | container | toolbox | distrobox | chroot | flatpak) ;;
-    *) invalid="${invalid} om818_sandboxes:${name} (drop, container, toolbox, distrobox…)" ;;
+    drop | abri | container | toolbox | distrobox | chroot | flatpak) ;;
+    *) invalid="${invalid} om818_sandboxes:${name} (drop, abri, container, toolbox, distrobox…)" ;;
     esac
   done
   if [ -n "$unknown" ]; then printf 'unknown settings:%s' "$unknown"; fi

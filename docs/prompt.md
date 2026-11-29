@@ -47,8 +47,8 @@ Other settings: `om818_prompt_path_depth` (folders shown), `om818_prompt_date_fo
 
 ## Environments
 
-Shown when active: [drop](https://github.com/wrr/drop) sandboxes, containers, chroots, SSH,
-flatpak, nix, flox, Python virtualenvs and conda (`om818_prompt_envs`).
+Shown when active: [drop](https://github.com/wrr/drop) and abri sandboxes, containers, chroots,
+SSH, flatpak, nix, flox, Python virtualenvs and conda (`om818_prompt_envs`).
 
 ## Git
 
