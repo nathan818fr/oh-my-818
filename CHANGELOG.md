@@ -17,6 +17,8 @@ releases it installs.
   parentheses: four color keys, `[env_sandbox]`, `[env]`, `[env_detail]` (a `#…` part, e.g. abri's
   run id) and `[env_bracket]` (also the separators). The keys of each environment (`[env_venv]`…)
   are gone.
+- Indicators are in the text color (they were pink, like the sandboxes);
+  `om818_prompt_indicator_colors[<name>]` still sets one's color.
 
 ## v0.2.0
 
