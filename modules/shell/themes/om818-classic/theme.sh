@@ -198,19 +198,22 @@ function prompt_om818-classic_container() {
     if [[ -n "${container:-}" ]]; then REPLY="$container"; fi
     return 0
   fi
-  local kind='container' name='' line
+  # Its engine (engine="podman-5.2.3": podman) and name, unless toolbox or distrobox made it
+  local kind='' name='' line
+  while IFS= read -r line; do
+    case "$line" in
+    engine=*) kind="${line#engine=}" ;;
+    name=*) name="${line#name=}" ;;
+    esac
+  done </run/.containerenv
+  kind="${kind//\"/}"
+  kind="${kind%%-*}"
   if [[ -f /run/.toolboxenv ]]; then
     kind='toolbox'
   elif [[ -n "${CONTAINER_ID:-}" ]]; then
     kind='distrobox'
   fi
-  while IFS= read -r line; do
-    if [[ "$line" == name=* ]]; then
-      name="${line#name=}"
-      name="${name//\"/}"
-    fi
-  done </run/.containerenv
-  REPLY="${kind}:${CONTAINER_ID:-$name}"
+  REPLY="${kind:-container}:${CONTAINER_ID:-${name//\"/}}"
 }
 
 function prompt_om818-classic_preexec() {
