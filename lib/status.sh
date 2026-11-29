@@ -75,8 +75,8 @@ status_header() {
   # shellcheck disable=SC2154 # set by config_load
   if [ -n "$om818_sandbox_only" ]; then
     # shellcheck disable=SC2086 # split on purpose
-    names="$(printf '%s, ' $om818_sandboxes)"
-    row 'sandbox only' "${om818_sandbox_only} (only inside: ${names%, })"
+    names="$(printf '%s, ' $om818_sandboxes)or OM818_SANDBOX set"
+    row 'sandbox only' "${om818_sandbox_only} (only inside: ${names#or })"
   fi
   row environment "$(status_env)"
   row gitstatusd "$(status_gitstatusd)"

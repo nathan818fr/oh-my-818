@@ -36,8 +36,8 @@ function prompt_om818-classic_setup() {
   # The keys of the color and symbol tables this theme uses
   local -a color_keys=(
     user root path date ok err env duration jobs indicator indicator_bracket
-    env_drop env_abri env_container env_chroot env_ssh env_flatpak env_nix env_flox env_venv
-    env_conda
+    env_drop env_abri env_container env_sandbox env_chroot env_ssh env_flatpak env_nix env_flox
+    env_venv env_conda
     git_bracket git_branch git_action git_remote git_no_upstream git_staged git_conflicts
     git_changed git_untracked git_stashes git_unknown git_clean
   )
@@ -350,6 +350,11 @@ function prompt_om818-classic_env_abri() {
 
 function prompt_om818-classic_env_container() {
   REPLY="$_om818_classic_container"
+}
+
+# Any other sandbox, that sets OM818_SANDBOX to its name
+function prompt_om818-classic_env_sandbox() {
+  if [[ -n "${OM818_SANDBOX:-}" ]]; then REPLY="sandbox:${OM818_SANDBOX}"; fi
 }
 
 # A Debian chroot (schroot sets debian_chroot), drop and abri aside (they set it too)

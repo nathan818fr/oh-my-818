@@ -7,6 +7,8 @@ releases it installs.
 
 - `abri` sandboxes count for `om818_sandbox_only` (`om818_sandboxes` now defaults to
   `(drop abri container)`), and the prompt shows them: `abri:<sandbox>#<run>`.
+- Any other sandbox counts too when it sets `OM818_SANDBOX` to its name, which the prompt shows
+  (`sandbox:<name>`, a new environment in `om818_prompt_envs`).
 
 ## v0.2.0
 

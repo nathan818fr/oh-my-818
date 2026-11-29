@@ -132,10 +132,10 @@ function test_environments() {
     shell_i "$shell" DROP_ENV=dev SSH_CONNECTION='1 2 3 4' VIRTUAL_ENV=/p/api/.venv "$PROMPT_CODE"
     assert_output_eq '(drop:dev ssh venv:api) '
   done
-  prompt_config env '' 'om818_prompt_envs=(venv drop)'
+  prompt_config env '' 'om818_prompt_envs=(venv drop sandbox)'
   for shell in zsh bash; do
-    shell_i "$shell" DROP_ENV=dev VIRTUAL_ENV=/p/tools "$PROMPT_CODE"
-    assert_output_eq '(venv:tools drop:dev) '
+    shell_i "$shell" DROP_ENV=dev VIRTUAL_ENV=/p/tools OM818_SANDBOX=jail "$PROMPT_CODE"
+    assert_output_eq '(venv:tools drop:dev sandbox:jail) '
   done
 }
 

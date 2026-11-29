@@ -217,13 +217,16 @@ function test_sandbox_only() {
   if [[ ! -f /.dockerenv && ! -f /run/.containerenv ]]; then
     run sh -c "$cmd"
     assert_status 126
-    assert_output_contains 'claude: not in a sandbox (drop, abri, container): run it in one,'
+    assert_output_contains \
+      'claude: not in a sandbox (drop, abri, container, or OM818_SANDBOX set): run it in one,'
     shell_i bash 'claude hi'
     assert_output_contains 'claude: not in a sandbox'
   fi
   run DROP_ENV=dev sh -c "$cmd"
   assert_output_eq 'claude hi'
   run ABRI_SANDBOX=/home/u/project sh -c "$cmd"
+  assert_output_eq 'claude hi'
+  run OM818_SANDBOX=bwrap sh -c "$cmd"
   assert_output_eq 'claude hi'
   run container=podman sh -c "$cmd"
   assert_output_eq 'claude hi'

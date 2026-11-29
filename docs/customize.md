@@ -83,6 +83,10 @@ docker container (or another that sets `$container`). toolbox and distrobox don'
 add `toolbox` or `distrobox`: they share your whole home folder. `chroot` and `flatpak` are also
 possible.
 
+Any other sandbox counts when it sets `OM818_SANDBOX` to its name, e.g.
+`bwrap --setenv OM818_SANDBOX bwrap …`, or a line in a VM's `env.d/`; the prompt then shows
+`sandbox:bwrap`. Never set it outside a sandbox.
+
 Outside a sandbox, `claude` then stops with a hint, whoever runs it: your terminals, scripts, and
 IDEs started from your Linux desktop (after logging in again), since they find it on PATH. Inside
 one, it runs as usual. `OM818_SANDBOX_ONLY=off claude` runs it anyway.

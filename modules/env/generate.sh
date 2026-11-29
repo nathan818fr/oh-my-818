@@ -131,6 +131,9 @@ env_sandbox_only() {
     tests="${tests:+${tests} || }{ ${test}; }"
     names="${names:+${names}, }${sandbox}"
   done
+  # Any other sandbox: one that sets OM818_SANDBOX (to its name)
+  tests="${tests:+${tests} || }{ [ -n \"\${OM818_SANDBOX:-}\" ]; }"
+  names="${names:+${names}, or }OM818_SANDBOX set"
   # Written beside, then swapped in: the commands stay wrapped meanwhile, but for an instant
   if [ -n "${_OM818_ENV_WRITE:-}" ]; then
     new="${dir}.new.$$"
@@ -138,7 +141,7 @@ env_sandbox_only() {
     mkdir -p -- "$new"
     for cmd in $om818_sandbox_only; do
       case "$cmd" in '' | . | .. | */* | *[!A-Za-z0-9._+-]*) continue ;; esac
-      env_sandbox_wrapper "$cmd" "$dir" "${tests:-false}" "${names:-none}" >"${new}/${cmd}"
+      env_sandbox_wrapper "$cmd" "$dir" "$tests" "$names" >"${new}/${cmd}"
       chmod +x "${new}/${cmd}"
     done
     rm -rf -- "$dir"
