@@ -3,7 +3,7 @@
 What changes for you in each release, newest first: `om818 update` shows the sections of the
 releases it installs.
 
-## Unreleased
+## v0.3.0
 
 - `abri` sandboxes count for `om818_sandbox_only` (`om818_sandboxes` now defaults to
   `(drop abri container)`), and the prompt shows them: `abri:<sandbox>#<run>`.
