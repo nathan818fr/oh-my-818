@@ -1,0 +1,319 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+shopt -s inherit_errexit
+
+# Make the README's prompt image from a real session: oh-my-818 from the working tree in a
+# throwaway HOME, a demo repository, a few commands typed in tmux, the pane turned into HTML and
+# screenshot by Chromium. The user shows as "bob" and the clock as 08:18, so that the image only
+# changes when the prompt does.
+
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+TMP_DIR=''           # removed on exit
+PYTHON="${PYTHON:-}" # a python3 with Pillow: $PYTHON, else python3 or /usr/bin/python3
+
+# The scene: the commands typed, the clock and the user shown
+COMMANDS=('cd Repo/api' 'drop run -e dev' 'cargo test')
+CLOCK='08:18'
+SHOWN_USER='bob'
+
+function usage() {
+  cat <<'EOF'
+usage: tools/screenshot [<image>]
+
+Make the README's prompt image (default: .github/prompt.png) from a real session. Needs tmux,
+python3 with Pillow ($PYTHON picks one), Chromium or Chrome ($CHROME picks one) and the Adwaita
+Mono and Noto Sans Symbols 2 fonts (without them, the image looks different).
+
+  -h, --help  show this help
+EOF
+}
+
+function main() {
+  local out="${ROOT_DIR}/.github/prompt.png" chrome
+
+  case "${1:-}" in
+  -h | --help)
+    usage
+    return 0
+    ;;
+  -*)
+    usage >&2
+    return 2
+    ;;
+  '') ;;
+  *) out="$1" ;;
+  esac
+  if [[ $# -gt 1 ]]; then
+    usage >&2
+    return 2
+  fi
+
+  chrome="$(find_chrome)"
+  check_tools "$chrome"
+  TMP_DIR="$(mktemp -d)"
+  trap cleanup EXIT
+
+  install_home
+  make_scene
+  run_session >"${TMP_DIR}/pane.ansi"
+  render_html "${TMP_DIR}/pane.ansi" "${TMP_DIR}/prompt.html"
+  screenshot "$chrome" "${TMP_DIR}/prompt.html" "$out"
+  printf 'wrote %s\n' "$out"
+}
+
+### Steps
+
+# Install oh-my-818 from a copy of the working tree (a repository with a release, like the tests'
+# fixture) into the throwaway HOME, with gitstatusd from this machine's cache when it's there
+function install_home() {
+  local _fixture="${TMP_DIR}/fixture" _home="${TMP_DIR}/home" _file
+  local -a _no_download=()
+
+  mkdir -p -- "$_fixture" "$_home"
+  tar -C "$ROOT_DIR" --exclude=./.git --exclude=./.local -cf - . | tar -C "$_fixture" -xf -
+  git_ -C "$_fixture" init -q -b main
+  git_ -C "$_fixture" add -A
+  git_ -C "$_fixture" commit -qm fixture
+  git_ -C "$_fixture" tag v0.1.0
+  for _file in "${XDG_CACHE_HOME:-${HOME}/.cache}"/om818/gitstatus/gitstatusd-*; do
+    if [[ ! -f "$_file" ]]; then continue; fi
+    mkdir -p -- "${_home}/.cache/om818/gitstatus"
+    cp -- "$_file" "${_home}/.cache/om818/gitstatus/"
+    _no_download=(OM818_NO_DOWNLOAD=1)
+  done
+  if ! clean_env "${_no_download[@]}" OM818_REPO="$_fixture" sh "${_fixture}/install.sh" \
+    >"${TMP_DIR}/install.log" 2>&1; then
+    printf 'error: the install failed:\n' >&2
+    cat -- "${TMP_DIR}/install.log" >&2
+    return 1
+  fi
+  printf "om818_update=off\nom818_prompt_date_format='%s'\n" "$CLOCK" \
+    >"${_home}/.config/om818/config.sh"
+}
+
+# The demo: fake drop and cargo commands, and a repository one commit ahead of its remote, with a
+# staged, two changed and three untracked files
+function make_scene() {
+  local _home="${TMP_DIR}/home"
+  local _repo="${_home}/Repo/api"
+
+  mkdir -p -- "${_home}/.local/bin" "${_repo}/src"
+  # drop run -e <env>: a shell in the sandbox (the prompt reads DROP_ENV)
+  cat >"${_home}/.local/bin/drop" <<'EOF'
+#!/bin/sh
+exec env DROP_ENV="$3" bash -i
+EOF
+  cat >"${_home}/.local/bin/cargo" <<'EOF'
+#!/bin/sh
+sleep 3.2
+printf 'test auth::tests::login ... FAILED\n'
+printf 'test result: FAILED. 11 passed; 1 failed\n'
+exit 101
+EOF
+  chmod +x "${_home}/.local/bin/drop" "${_home}/.local/bin/cargo"
+
+  printf 'api\n' >"${_repo}/README.md"
+  printf 'x\n' >"${_repo}/src/main.rs"
+  printf 'y\n' >"${_repo}/src/db.rs"
+  printf 'z\n' >"${_repo}/src/auth.rs"
+  git_ -C "$_repo" init -q -b main
+  git_ -C "$_repo" add -A
+  git_ -C "$_repo" commit -qm init
+  git_ init -q --bare "${TMP_DIR}/remote.git"
+  git_ -C "$_repo" remote add origin "${TMP_DIR}/remote.git"
+  git_ -C "$_repo" push -q -u origin main 2>/dev/null
+  printf 'x2\n' >>"${_repo}/src/main.rs"
+  git_ -C "$_repo" commit -qam login
+  printf 'z2\n' >>"${_repo}/src/auth.rs"
+  git_ -C "$_repo" add src/auth.rs
+  printf 'y2\n' >>"${_repo}/src/db.rs"
+  printf 'r2\n' >>"${_repo}/README.md"
+  : >"${_repo}/notes.txt"
+  : >"${_repo}/todo.md"
+  : >"${_repo}/scratch.rs"
+}
+
+# Type the commands in an interactive bash in tmux, each once the last prompt shows, and print the
+# pane with its colors
+function run_session() {
+  local _sock="${TMP_DIR}/tmux.sock" _cmd _prompts=1
+
+  tmux -S "$_sock" -f /dev/null new-session -d -x 80 -y 24 -c "${TMP_DIR}/home" \
+    "$(env_command) bash -i"
+  wait_prompts "$_sock" "$_prompts"
+  for _cmd in "${COMMANDS[@]}"; do
+    tmux -S "$_sock" send-keys -l "$_cmd"
+    tmux -S "$_sock" send-keys Enter
+    _prompts=$((_prompts + 1))
+    wait_prompts "$_sock" "$_prompts"
+  done
+  tmux -S "$_sock" capture-pane -e -p
+}
+
+# Turn the pane into a terminal-like HTML page (One Dark colors), the user name replaced
+function render_html() {
+  "$PYTHON" -I - "$1" "$2" "$(id -un)" "$SHOWN_USER" <<'EOF'
+import html, re, sys
+src, dest, real_user, shown_user = sys.argv[1:5]
+text = open(src, encoding='utf-8').read().rstrip('\n')
+user = re.compile(r'(?<![\w.-])' + re.escape(real_user) + r'(?![\w.-])')
+basic = ['#3b4252', '#e06c75', '#98c379', '#e5c07b', '#61afef', '#c678dd', '#56b6c2', '#dcdfe4',
+         '#5c6370', '#e06c75', '#98c379', '#e5c07b', '#61afef', '#c678dd', '#56b6c2', '#ffffff']
+def c256(n):
+    if n < 16: return basic[n]
+    if n < 232:
+        n -= 16
+        level = lambda v: 0 if v == 0 else 55 + v * 40
+        return '#%02x%02x%02x' % (level(n // 36), level(n // 6 % 6), level(n % 6))
+    v = 8 + (n - 232) * 10
+    return '#%02x%02x%02x' % (v, v, v)
+fg, bold, out = None, False, []
+for part in re.split(r'(\x1b\[[0-9;]*m)', text):
+    m = re.fullmatch(r'\x1b\[([0-9;]*)m', part)
+    if not m:
+        if part:
+            esc = html.escape(user.sub(shown_user, part))
+            # ✔ ✘ from a font that draws them as the docs show them (Adwaita Mono's are thin)
+            esc = re.sub('([✔✘✖])', r'<span class="sym">\1</span>', esc)
+            style = ('color:%s;' % fg if fg else '') + ('font-weight:bold;' if bold else '')
+            out.append('<span style="%s">%s</span>' % (style, esc) if style else esc)
+        continue
+    codes = [int(c) for c in m.group(1).split(';') if c] or [0]
+    i = 0
+    while i < len(codes):
+        c = codes[i]
+        if c == 0: fg, bold = None, False
+        elif c == 1: bold = True
+        elif c == 22: bold = False
+        elif c == 39: fg = None
+        elif 30 <= c <= 37: fg = basic[c - 30]
+        elif 90 <= c <= 97: fg = basic[c - 90 + 8]
+        elif c == 38 and codes[i + 1:i + 2] == [5]: fg = c256(codes[i + 2]); i += 2
+        elif c == 38 and codes[i + 1:i + 2] == [2]:
+            fg = '#%02x%02x%02x' % tuple(codes[i + 2:i + 5]); i += 4
+        i += 1
+page = '''<!doctype html><meta charset="utf-8"><style>
+body{margin:0;padding:14px;background:transparent}
+.term{display:inline-block;background:#1e2127;color:#dcdfe4;border-radius:10px;padding:22px 26px;
+font:15px/1.5 "Adwaita Mono",monospace;white-space:pre;box-shadow:0 6px 24px #0005}
+.sym{font-family:"Noto Sans Symbols 2","Adwaita Mono",monospace}
+.cursor{background:#dcdfe4}
+</style><div class="term">%s <span class="cursor"> </span></div>''' % ''.join(out)
+open(dest, 'w', encoding='utf-8').write(page)
+EOF
+}
+
+# Screenshot the page at twice the size, on a transparent background, cropped to the terminal
+function screenshot() {
+  local _chrome="$1" _page="$2" _out="$3"
+
+  if ! "$_chrome" --headless --no-sandbox --hide-scrollbars --force-device-scale-factor=2 \
+    --default-background-color=00000000 --window-size=900,520 \
+    --screenshot="${TMP_DIR}/raw.png" "file://${_page}" >"${TMP_DIR}/chrome.log" 2>&1; then
+    printf 'error: %s failed:\n' "$_chrome" >&2
+    cat -- "${TMP_DIR}/chrome.log" >&2
+    return 1
+  fi
+  "$PYTHON" -I - "${TMP_DIR}/raw.png" "$_out" <<'EOF'
+import sys
+from PIL import Image
+image = Image.open(sys.argv[1])
+image.crop(image.getbbox()).save(sys.argv[2])
+EOF
+}
+
+### Helpers
+
+# The Chromium or Chrome to use: $CHROME, else the first found
+function find_chrome() {
+  local _name
+  if [[ -n "${CHROME:-}" ]]; then
+    printf '%s\n' "$CHROME"
+    return 0
+  fi
+  for _name in chromium-browser chromium google-chrome google-chrome-stable \
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'; do
+    if command -v "$_name" >/dev/null; then
+      printf '%s\n' "$_name"
+      return 0
+    fi
+  done
+}
+
+# Fail when a tool is missing; warn when a font is (the image would look different). Sets PYTHON
+function check_tools() {
+  local _chrome="$1" _tool _font _python=''
+
+  for _tool in git tmux; do
+    if ! command -v "$_tool" >/dev/null; then
+      printf 'error: %s not found\n' "$_tool" >&2
+      return 1
+    fi
+  done
+  for _tool in ${PYTHON:+"$PYTHON"} python3 /usr/bin/python3; do
+    if "$_tool" -I -c 'import PIL' 2>/dev/null; then
+      _python="$_tool"
+      break
+    fi
+  done
+  if [[ -z "$_python" ]]; then
+    printf 'error: no python3 with Pillow (e.g. dnf install python3-pillow, or PYTHON=<path>)\n' \
+      >&2
+    return 1
+  fi
+  PYTHON="$_python"
+  if [[ -z "$_chrome" ]]; then
+    printf 'error: no Chromium or Chrome found (set CHROME to one)\n' >&2
+    return 1
+  fi
+  if ! command -v fc-list >/dev/null; then return 0; fi
+  for _font in 'Adwaita Mono' 'Noto Sans Symbols 2'; do
+    if [[ -z "$(fc-list "$_font" family)" ]]; then
+      printf 'warning: font %s not found: the image will look different\n' "$_font" >&2
+    fi
+  done
+}
+
+# The env command of the session: a clean environment, the throwaway HOME, no git config
+function env_command() {
+  printf 'env -i'
+  printf ' %q' "HOME=${TMP_DIR}/home" "PATH=${TMP_DIR}/home/.local/bin:${PATH}" \
+    'TERM=xterm-256color' 'LANG=C.UTF-8' "USER=$(id -un)" 'SHELL=/bin/bash' \
+    'GIT_CONFIG_GLOBAL=/dev/null' 'GIT_CONFIG_NOSYSTEM=1'
+}
+
+# Run a command in the session's environment
+function clean_env() {
+  eval "$(env_command)" '"$@"'
+}
+
+# Wait until the pane shows <count> prompts (their second line starts with the clock)
+function wait_prompts() {
+  local _sock="$1" _count="$2" _tries=0 _pane _shown
+
+  while [[ "$_tries" -lt 300 ]]; do
+    _pane="$(tmux -S "$_sock" capture-pane -p)"
+    _shown="$(grep -c "^${CLOCK} \\$" <<<"$_pane" || true)"
+    if [[ "$_shown" -ge "$_count" ]]; then return 0; fi
+    sleep 0.1
+    _tries=$((_tries + 1))
+  done
+  printf 'error: prompt %s did not show after 30 s; the pane:\n%s\n' "$_count" "$_pane" >&2
+  return 1
+}
+
+function git_() {
+  GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -c user.name=Bob \
+    -c user.email=bob@example.com -c commit.gpgsign=false -c tag.gpgsign=false "$@"
+}
+
+# Stop the session's tmux server and remove the throwaway files
+function cleanup() {
+  if [[ -S "${TMP_DIR}/tmux.sock" ]]; then
+    tmux -S "${TMP_DIR}/tmux.sock" kill-server 2>/dev/null || true
+  fi
+  chmod -R u+w "$TMP_DIR" 2>/dev/null || true
+  rm -rf -- "$TMP_DIR"
+}
+
+eval 'main "$@";exit "$?"'

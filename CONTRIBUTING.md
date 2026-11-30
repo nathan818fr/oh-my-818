@@ -13,7 +13,11 @@ mise run lint            shellcheck, shfmt, zsh -n, 100 columns, docs links and 
 mise run fmt             format in place
 mise run test            the tests, each in a throwaway HOME
 mise run vendor-update   refresh vendor/ from vendor/sources.txt
+mise run screenshot      the README's prompt image, from a real session
 ```
+
+The screenshot also needs python3 with Pillow, Chromium (or Chrome) and the Adwaita Mono and
+Noto Sans Symbols 2 fonts; `tools/screenshot --help` says how to pick them.
 
 One test file: `tests/run tests/test-prompt.sh`; one test: `bash tests/test-prompt.sh test_colors`.
 Run one suite at a time: each starts many shells. CI runs the lint, and the tests on Ubuntu,
@@ -82,7 +86,8 @@ one by breaking that code once.
 ## Releases
 
 1. Rename `## Unreleased` in `CHANGELOG.md` to `## vX.Y.Z` (`om818 update` prints these
-   sections: keep that heading format), and commit it to `main`.
+   sections: keep that heading format), and commit it to `main`. If the prompt's look changed,
+   `mise run screenshot` first, and check the image.
 2. Tag a green `main`: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 3. Try the real install line once on a clean machine: the tests only use local copies.
 4. Add a new `## Unreleased` section for the next changes.

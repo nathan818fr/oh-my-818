@@ -3,7 +3,7 @@
 What each part of the prompt means, and how to change it.
 
 ```
-✔ 3s (drop:dev venv:api) nat ~/Repo/api [main↑1|●1✚2…3] {todo}
+✔ 3s (drop:dev venv:api) bob ~/Repo/api [main↑1|●1✚2…3] {todo}
 12:34 ⚙1 $
 ```
 
@@ -12,7 +12,7 @@ What each part of the prompt means, and how to change it.
 | `✔` / `✘1`            | the last command succeeded / failed, with its exit code  | `ok`, `err`    |
 | `3s`                  | how long it took, from 3 s up                            | `duration`     |
 | `(drop:dev venv:api)` | the [environments](#environments) you're in              | `env`          |
-| `nat`                 | the user; `@host` is added over SSH, as root, under sudo | `user`, `root` |
+| `bob`                 | the user; `@host` is added over SSH, as root, under sudo | `user`, `root` |
 | `~/Repo/api`          | the current folder                                       | `path`         |
 | `[main↑1\|●1✚2…3]`    | [git](#git): the branch, then the changes                | `git_*`        |
 | `{todo}`              | your [indicators](#indicators)                           | `indicator`    |

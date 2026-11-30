@@ -23,3 +23,7 @@ run = "tests/run"
 [tasks.vendor-update]
 description = "Refresh vendor/ from vendor/sources.txt (--latest: move to upstream's latest)"
 run = "tools/vendor-update"
+
+[tasks.screenshot]
+description = "Make the README's prompt image (.github/prompt.png) from a real session"
+run = "tools/screenshot"
